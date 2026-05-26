@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VetFlow — Treatment Plan Assignment</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #ffffff;
+    color: #111111;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  .app { max-width: 900px; margin: 0 auto; padding: 24px; }
+
+  /* Header */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 16px;
+    border-bottom: 2px solid #111;
+    margin-bottom: 24px;
+  }
+  .logo { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
+  .logo .accent { color: #0a6e3a; }
+  .user-info { font-size: 14px; color: #555; }
+  .user-info a { color: #0a6e3a; margin-left: 12px; text-decoration: none; }
+  .user-info a:hover { text-decoration: underline; }
+
+  /* Nav tabs */
+  .nav-tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid #ddd;
+  }
+  .nav-tab {
+    padding: 10px 18px;
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    font-size: 15px;
+    cursor: pointer;
+    color: #555;
+    font-weight: 500;
+  }
+  .nav-tab.active { color: #0a6e3a; border-bottom-color: #0a6e3a; font-weight: 600; }
+  .nav-tab:hover:not(.active) { color: #111; }
+
+  /* Login screen */
+  .login-wrap {
+    max-width: 380px;
+    margin: 80px auto;
+    padding: 32px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+  }
+  .login-wrap h1 { font-size: 24px; margin-bottom: 8px; }
+  .login-wrap p { color: #666; margin-bottom: 24px; font-size: 14px; }
+
+  /* Wizard */
+  .wizard-progress {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 32px;
+  }
+  .progress-step {
+    flex: 1;
+    text-align: center;
+    padding: 8px;
+    font-size: 13px;
+    color: #999;
+    border-bottom: 3px solid #e5e5e5;
+    font-weight: 500;
+  }
+  .progress-step.active { color: #0a6e3a; border-bottom-color: #0a6e3a; font-weight: 600; }
+  .progress-step.done { color: #111; border-bottom-color: #0a6e3a; }
+  .progress-step .num {
+    display: inline-block;
+    width: 22px;
+    height: 22px;
+    line-height: 22px;
+    border-radius: 50%;
+    background: #e5e5e5;
+    color: #fff;
+    font-size: 12px;
+    margin-right: 6px;
+    font-weight: 600;
+  }
+  .progress-step.active .num,
+  .progress-step.done .num { background: #0a6e3a; }
+
+  .step-heading {
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .step-sub {
+    color: #666;
+    margin-bottom: 28px;
+    font-size: 15px;
+  }
+
+  /* Plan cards (Step 1) */
+  .plan-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .plan-card {
+    border: 2px solid #ddd;
+    border-radius: 8px;
+    padding: 20px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    background: #fff;
+  }
+  .plan-card:hover { border-color: #0a6e3a; background: #f6fbf8; }
+  .plan-card.selected { border-color: #0a6e3a; background: #eaf6ef; }
+  .plan-card h3 { font-size: 17px; margin-bottom: 6px; }
+  .plan-card .desc { font-size: 13px; color: #666; margin-bottom: 10px; }
+  .plan-card .meta { font-size: 12px; color: #0a6e3a; font-weight: 600; }
+
+  /* Search box (Step 2) */
+  .search-wrap { margin-bottom: 24px; }
+  .search-box {
+    width: 100%;
+    padding: 14px 16px;
+    font-size: 16px;
+    border: 2px solid #ddd;
+    border-radius: 6px;
+    outline: none;
+  }
+  .search-box:focus { border-color: #0a6e3a; }
+  .search-results {
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    margin-top: 12px;
+    max-height: 280px;
+    overflow-y: auto;
+  }
+  .search-result {
+    padding: 14px 16px;
+    border-bottom: 1px solid #eee;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .search-result:hover { background: #f6fbf8; }
+  .search-result:last-child { border-bottom: none; }
+  .search-result.selected { background: #eaf6ef; }
+  .search-result .owner { font-weight: 600; }
+  .search-result .pet { color: #555; font-size: 13px; }
+
+  /* Form */
+  .form-row { margin-bottom: 16px; }
+  .form-row label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: #333;
+  }
+  .form-row input, .form-row select, .form-row textarea {
+    width: 100%;
+    padding: 10px 12px;
+    font-size: 15px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    outline: none;
+    font-family: inherit;
+  }
+  .form-row input:focus, .form-row select:focus, .form-row textarea:focus {
+    border-color: #0a6e3a;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .add-new-link {
+    display: block;
+    margin-top: 16px;
+    color: #0a6e3a;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14px;
+    text-decoration: none;
+    padding: 12px;
+    background: #f6fbf8;
+    border: 1px dashed #0a6e3a;
+    border-radius: 6px;
+    text-align: center;
+  }
+  .add-new-link:hover { background: #eaf6ef; }
+
+  /* Channel choice (Step 3) */
+  .channel-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .channel-card {
+    border: 2px solid #ddd;
+    border-radius: 8px;
+    padding: 32px 20px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s ease;
+  }
+  .channel-card:hover { border-color: #0a6e3a; background: #f6fbf8; }
+  .channel-card.selected { border-color: #0a6e3a; background: #eaf6ef; }
+  .channel-card .icon {
+    font-size: 32px;
+    margin-bottom: 12px;
+    display: block;
+    color: #0a6e3a;
+    font-weight: 700;
+  }
+  .channel-card h3 { font-size: 17px; margin-bottom: 6px; }
+  .channel-card .desc { font-size: 13px; color: #666; }
+
+  /* Confirm step */
+  .summary {
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 24px;
+    background: #fafafa;
+  }
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid #eee;
+    font-size: 15px;
+  }
+  .summary-row:last-child { border-bottom: none; }
+  .summary-row .label { color: #666; }
+  .summary-row .value { font-weight: 600; text-align: right; }
+
+  .schedule-preview {
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    margin-bottom: 24px;
+    overflow: hidden;
+  }
+  .schedule-preview h3 {
+    font-size: 15px;
+    padding: 12px 16px;
+    background: #f5f5f5;
+    border-bottom: 1px solid #ddd;
+  }
+  .schedule-item {
+    padding: 12px 16px;
+    border-bottom: 1px solid #eee;
+    display: grid;
+    grid-template-columns: 110px 60px 1fr;
+    gap: 12px;
+    font-size: 14px;
+    align-items: start;
+  }
+  .schedule-item:last-child { border-bottom: none; }
+  .schedule-item .when { color: #0a6e3a; font-weight: 600; }
+  .schedule-item .when small { display: block; color: #888; font-weight: normal; font-size: 11px; }
+  .schedule-item .ch {
+    display: inline-block;
+    padding: 2px 8px;
+    background: #111;
+    color: #fff;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    text-align: center;
+    height: fit-content;
+  }
+  .schedule-item .ch.email { background: #0a4e7a; }
+  .schedule-item .ch.sms { background: #0a6e3a; }
+  .schedule-item .preview { color: #444; font-size: 13px; }
+
+  /* Buttons */
+  .button-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 24px;
+    padding-top: 24px;
+    border-top: 1px solid #eee;
+  }
+  .btn {
+    padding: 12px 28px;
+    font-size: 15px;
+    font-weight: 600;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-primary {
+    background: #0a6e3a;
+    color: #fff;
+  }
+  .btn-primary:hover:not(:disabled) { background: #085c30; }
+  .btn-primary:disabled { background: #ccc; cursor: not-allowed; }
+  .btn-secondary {
+    background: #fff;
+    color: #111;
+    border: 2px solid #ddd;
+  }
+  .btn-secondary:hover { border-color: #999; }
+  .btn-danger {
+    background: #fff;
+    color: #b00020;
+    border: 2px solid #b00020;
+  }
+  .btn-danger:hover { background: #fef0f2; }
+  .btn-large {
+    padding: 16px 40px;
+    font-size: 17px;
+  }
+  .btn-block { width: 100%; }
+
+  /* Assignments table */
+  .assignment-card {
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-bottom: 12px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 16px;
+    align-items: center;
+  }
+  .assignment-card .info h3 { font-size: 16px; margin-bottom: 4px; }
+  .assignment-card .info .sub { font-size: 13px; color: #666; }
+  .assignment-card .info .progress {
+    font-size: 12px;
+    color: #0a6e3a;
+    font-weight: 600;
+    margin-top: 6px;
+  }
+  .assignment-card .controls { display: flex; gap: 8px; }
+  .status-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    background: #eaf6ef;
+    color: #0a6e3a;
+    margin-left: 6px;
+  }
+  .status-pill.paused { background: #fff4e0; color: #a06000; }
+  .status-pill.completed { background: #eee; color: #555; }
+  .status-pill.cancelled { background: #fef0f2; color: #b00020; }
+
+  /* Dashboard */
+  .dashboard-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .tile {
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 24px;
+    text-align: center;
+    cursor: pointer;
+  }
+  .tile:hover { border-color: #0a6e3a; background: #f6fbf8; }
+  .tile h2 { font-size: 18px; margin-bottom: 6px; }
+  .tile p { color: #666; font-size: 14px; margin-bottom: 12px; }
+  .tile .big { font-size: 32px; font-weight: 700; color: #0a6e3a; }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: #888;
+  }
+
+  /* Plan builder */
+  .plan-list-item {
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    padding: 14px 18px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .plan-list-item h3 { font-size: 15px; margin-bottom: 2px; }
+  .plan-list-item .sub { font-size: 12px; color: #666; }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+  }
+  .modal {
+    background: #fff;
+    border-radius: 8px;
+    padding: 24px;
+    max-width: 480px;
+    width: 90%;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal h2 { font-size: 20px; margin-bottom: 8px; }
+  .modal p { color: #666; margin-bottom: 20px; font-size: 14px; }
+
+  .hidden { display: none !important; }
+
+  .info-banner {
+    background: #f6fbf8;
+    border: 1px solid #b8dcc7;
+    color: #0a4e2a;
+    padding: 12px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    margin-bottom: 20px;
+  }
+</style>
+</head>
+<body>
+
+<div id="app" class="app">
+
+  <!-- Login screen -->
+  <div id="loginScreen" class="login-wrap">
+    <h1>VetFlow</h1>
+    <p>Treatment plan follow-up for your clinic.</p>
+    <div class="form-row">
+      <label>Email</label>
+      <input type="email" id="loginEmail" placeholder="you@clinic.com.au" value="nurse@vetflow.demo">
+    </div>
+    <div class="form-row">
+      <label>Password</label>
+      <input type="password" id="loginPassword" value="demo">
+    </div>
+    <button class="btn btn-primary btn-block btn-large" onclick="signIn()" style="margin-top:8px">Sign in</button>
+  </div>
+
+  <!-- Main app (hidden until login) -->
+  <div id="mainApp" class="hidden">
+
+    <div class="header">
+      <div class="logo">Vet<span class="accent">Flow</span></div>
+      <div class="user-info">
+        <span id="userEmailDisplay"></span>
+        <a href="#" onclick="signOut(); return false;">Sign out</a>
+      </div>
+    </div>
+
+    <div class="nav-tabs">
+      <button class="nav-tab active" data-view="dashboard" onclick="showView('dashboard')">Dashboard</button>
+      <button class="nav-tab" data-view="assignments" onclick="showView('assignments')">Active Plans</button>
+      <button class="nav-tab" data-view="plans" onclick="showView('plans')">Treatment Plans</button>
+      <button class="nav-tab" data-view="messages" onclick="showView('messages')">Message Log</button>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="view-dashboard">
+      <h1 class="step-heading">Hello, what would you like to do?</h1>
+      <p class="step-sub">Start a new follow-up plan for a pet, or check on active ones.</p>
+
+      <div class="dashboard-tiles">
+        <div class="tile" onclick="startWizard()">
+          <h2>Start a Treatment Plan</h2>
+          <p>Assign automated follow-up messages after a procedure.</p>
+          <button class="btn btn-primary btn-large">Begin</button>
+        </div>
+        <div class="tile" onclick="showView('assignments')">
+          <h2>Active Plans</h2>
+          <p>View, pause, or cancel running follow-ups.</p>
+          <div class="big" id="dashActiveCount">0</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- WIZARD -->
+    <div id="view-wizard" class="hidden">
+      <div class="wizard-progress">
+        <div class="progress-step" data-step="1"><span class="num">1</span>Plan</div>
+        <div class="progress-step" data-step="2"><span class="num">2</span>Pet & Owner</div>
+        <div class="progress-step" data-step="3"><span class="num">3</span>Delivery</div>
+        <div class="progress-step" data-step="4"><span class="num">4</span>Confirm</div>
+      </div>
+
+      <!-- Step 1: Choose plan -->
+      <div id="step1" class="wizard-step">
+        <h1 class="step-heading">Which treatment plan?</h1>
+        <p class="step-sub">Pick the plan that matches today's procedure.</p>
+        <div class="plan-grid" id="planGrid"></div>
+        <div class="button-row">
+          <button class="btn btn-secondary" onclick="cancelWizard()">Cancel</button>
+          <button class="btn btn-primary btn-large" id="step1Next" disabled onclick="goToStep(2)">Continue</button>
+        </div>
+      </div>
+
+      <!-- Step 2: Find or add pet -->
+      <div id="step2" class="wizard-step hidden">
+        <h1 class="step-heading">Which pet?</h1>
+        <p class="step-sub">Search by owner name, phone, or pet name. If they're new, add them below.</p>
+        <div class="search-wrap">
+          <input type="text" class="search-box" id="petSearch" placeholder="Search by name, phone or pet" oninput="filterPets()">
+          <div class="search-results" id="searchResults"></div>
+        </div>
+        <a class="add-new-link" onclick="showAddPet()">+ Add a new client and pet</a>
+
+        <div id="addPetForm" class="hidden" style="margin-top:24px; padding-top:24px; border-top:1px solid #eee;">
+          <h2 style="font-size:17px; margin-bottom:16px;">Add new client &amp; pet</h2>
+          <div class="form-grid">
+            <div class="form-row">
+              <label>Owner name</label>
+              <input type="text" id="newOwnerName" placeholder="Jane Smith">
+            </div>
+            <div class="form-row">
+              <label>Phone (mobile)</label>
+              <input type="tel" id="newPhone" placeholder="+61 4...">
+            </div>
+            <div class="form-row">
+              <label>Email</label>
+              <input type="email" id="newEmail" placeholder="jane@example.com">
+            </div>
+            <div class="form-row">
+              <label>Pet name</label>
+              <input type="text" id="newPetName" placeholder="Bella">
+            </div>
+            <div class="form-row">
+              <label>Pet species</label>
+              <select id="newPetSpecies">
+                <option>Dog</option>
+                <option>Cat</option>
+                <option>Rabbit</option>
+                <option>Bird</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label>Preferred contact</label>
+              <select id="newPetPref">
+                <option value="both">Both SMS &amp; Email</option>
+                <option value="sms">SMS only</option>
+                <option value="email">Email only</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="button-row">
+          <button class="btn btn-secondary" onclick="goToStep(1)">Back</button>
+          <button class="btn btn-primary btn-large" id="step2Next" disabled onclick="goToStep(3)">Continue</button>
+        </div>
+      </div>
+
+      <!-- Step 3: Choose delivery -->
+      <div id="step3" class="wizard-step hidden">
+        <h1 class="step-heading">How should we contact them?</h1>
+        <p class="step-sub">Messages will only send during safe daytime windows.</p>
+        <div class="channel-grid">
+          <div class="channel-card" data-channel="sms" onclick="pickChannel('sms')">
+            <span class="icon">SMS</span>
+            <h3>Text Message</h3>
+            <p class="desc">Short, immediate. 7–9am, 10:30am, 5–7pm.</p>
+          </div>
+          <div class="channel-card" data-channel="email" onclick="pickChannel('email')">
+            <span class="icon">@</span>
+            <h3>Email</h3>
+            <p class="desc">Longer, with links. 7–9am, 10:30am, 7–8pm.</p>
+          </div>
+          <div class="channel-card" data-channel="both" onclick="pickChannel('both')">
+            <span class="icon">★</span>
+            <h3>Both</h3>
+            <p class="desc">SMS for nudges, email for detail.</p>
+          </div>
+        </div>
+        <div class="button-row">
+          <button class="btn btn-secondary" onclick="goToStep(2)">Back</button>
+          <button class="btn btn-primary btn-large" id="step3Next" disabled onclick="goToStep(4)">Continue</button>
+        </div>
+      </div>
+
+      <!-- Step 4: Confirm -->
+      <div id="step4" class="wizard-step hidden">
+        <h1 class="step-heading">Review and start</h1>
+        <p class="step-sub">Here's exactly what will be sent and when.</p>
+
+        <div class="summary" id="confirmSummary"></div>
+
+        <div class="schedule-preview">
+          <h3>Scheduled messages</h3>
+          <div id="schedulePreview"></div>
+        </div>
+
+        <div class="info-banner">
+          The client can cancel any time by replying STOP to an SMS or clicking the unsubscribe link in an email. You can also pause or cancel from the Active Plans tab.
+        </div>
+
+        <div class="button-row">
+          <button class="btn btn-secondary" onclick="goToStep(3)">Back</button>
+          <button class="btn btn-primary btn-large" onclick="startPlan()">Start Plan</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACTIVE ASSIGNMENTS -->
+    <div id="view-assignments" class="hidden">
+      <h1 class="step-heading">Active Plans</h1>
+      <p class="step-sub">Pause or cancel a follow-up sequence at any time.</p>
+      <div id="assignmentList"></div>
+    </div>
+
+    <!-- TREATMENT PLAN LIBRARY -->
+    <div id="view-plans" class="hidden">
+      <h1 class="step-heading">Treatment Plan Library</h1>
+      <p class="step-sub">The plans your staff can pick from when starting a follow-up.</p>
+      <div id="planLibraryList"></div>
+      <button class="btn btn-secondary" style="margin-top:16px" onclick="alert('Plan builder coming in next milestone — see roadmap Phase 4A.')">+ Create new plan</button>
+    </div>
+
+    <!-- MESSAGE LOG -->
+    <div id="view-messages" class="hidden">
+      <h1 class="step-heading">Message Log</h1>
+      <p class="step-sub">Every message sent or queued by the system — full audit trail.</p>
+      <div id="messageLogList"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Modal -->
+<div id="modal" class="modal-overlay hidden" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<script>
+// ---------- Sample data ----------
+const TREATMENT_PLANS = [
+  {
+    id: 'post-ear-clean',
+    name: 'Post Ear Clean',
+    description: 'Aftercare for routine ear cleaning under sedation.',
+    procedureType: 'Ear Clean',
+    steps: [
+      { offsetMinutes: 120, channel: 'either', subject: 'Recovery from sedation', body: 'Hi {owner_name}, {pet_name} should be waking up nicely now. Keep them quiet and offer small amounts of water. Call us if they seem distressed.' },
+      { offsetMinutes: 60*24, channel: 'either', subject: 'Day 1 — ear drops', body: 'Hi {owner_name}, time for {pet_name}\'s first ear drops. Gently massage the base of the ear after applying. Reply with any questions.' },
+      { offsetMinutes: 60*24*2, channel: 'sms', subject: '48 hour check-in', body: 'Hi {owner_name}, how is {pet_name} doing? Any redness, head shaking or smell? Reply YES if fine, NO if concerned.' },
+      { offsetMinutes: 60*24*5, channel: 'email', subject: '5 day progress', body: 'Hi {owner_name}, you should be seeing real improvement in {pet_name}\'s ears by now. Continue drops for 2 more days then stop.' },
+      { offsetMinutes: 60*24*14, channel: 'email', subject: 'Two-week recheck reminder', body: 'Hi {owner_name}, time to book {pet_name} in for a quick recheck. Reply or call to schedule.' }
+    ]
+  },
+  {
+    id: 'desexing-male',
+    name: 'Desexing (Male)',
+    description: 'Post-operative care after routine male desexing.',
+    procedureType: 'Surgery',
+    steps: [
+      { offsetMinutes: 180, channel: 'either', subject: 'Home from surgery', body: 'Hi {owner_name}, {pet_name} is settling in at home. Keep them rested, no jumping. Small meal tonight if hungry.' },
+      { offsetMinutes: 60*24, channel: 'either', subject: 'Day 1 wound check', body: 'Hi {owner_name}, please check {pet_name}\'s wound — clean, dry, not red. Cone must stay on. Any concerns, call us.' },
+      { offsetMinutes: 60*24*3, channel: 'sms', subject: 'Day 3 — eating normally?', body: 'Hi {owner_name}, is {pet_name} eating, drinking and toileting normally? Reply YES or call if unsure.' },
+      { offsetMinutes: 60*24*7, channel: 'email', subject: '1 week — almost there', body: 'Hi {owner_name}, just a few more days of restricted activity for {pet_name}. Wound should be nearly healed.' },
+      { offsetMinutes: 60*24*10, channel: 'sms', subject: 'Recheck booking reminder', body: 'Hi {owner_name}, time to book {pet_name}\'s 10-day post-op recheck. Call or reply to schedule.' }
+    ]
+  },
+  {
+    id: 'dental-clean',
+    name: 'Dental Clean',
+    description: 'Aftercare following dental scale & polish.',
+    procedureType: 'Dental',
+    steps: [
+      { offsetMinutes: 120, channel: 'either', subject: 'Home from dental', body: 'Hi {owner_name}, {pet_name}\'s mouth may feel tender. Soft food tonight, plenty of water.' },
+      { offsetMinutes: 60*24, channel: 'email', subject: 'Brushing routine starter', body: 'Hi {owner_name}, now is the perfect time to start a daily brushing routine for {pet_name}. We\'ve attached a short guide.' },
+      { offsetMinutes: 60*24*7, channel: 'sms', subject: 'How are the teeth?', body: 'Hi {owner_name}, one week on — has brushing become part of the routine? Reply with any questions.' },
+      { offsetMinutes: 60*24*90, channel: 'email', subject: '3 month dental check-in', body: 'Hi {owner_name}, has {pet_name}\'s breath stayed fresh? A quick recheck can catch problems early.' }
+    ]
+  },
+  {
+    id: 'vaccination-puppy',
+    name: 'Puppy Vaccination Course',
+    description: 'Reminder series for puppy C5 vaccination course.',
+    procedureType: 'Vaccination',
+    steps: [
+      { offsetMinutes: 60*24, channel: 'sms', subject: 'Day 1 — any reactions?', body: 'Hi {owner_name}, any reaction in {pet_name} since the vaccination? Mild lethargy is normal. Reply if concerned.' },
+      { offsetMinutes: 60*24*21, channel: 'email', subject: 'Time for next puppy vaccination', body: 'Hi {owner_name}, {pet_name} is due for the next vaccination. Book online or call us.' },
+      { offsetMinutes: 60*24*42, channel: 'email', subject: 'Final puppy vaccination due', body: 'Hi {owner_name}, the final puppy vaccination for {pet_name} is due. After this, full park access is safe!' }
+    ]
+  }
+];
+
+const SAMPLE_CLIENTS = [
+  { id: 'c1', ownerName: 'Sarah Mitchell', phone: '+61 412 345 678', email: 'sarah.m@example.com', pets: [{ id: 'p1', name: 'Bella', species: 'Dog' }, { id: 'p2', name: 'Whiskers', species: 'Cat' }], preference: 'both' },
+  { id: 'c2', ownerName: 'James O\'Connor', phone: '+61 423 567 890', email: 'jamesoc@example.com', pets: [{ id: 'p3', name: 'Rex', species: 'Dog' }], preference: 'sms' },
+  { id: 'c3', ownerName: 'Priya Patel', phone: '+61 434 789 012', email: 'priya.p@example.com', pets: [{ id: 'p4', name: 'Mochi', species: 'Cat' }], preference: 'email' },
+  { id: 'c4', ownerName: 'Liam Walker', phone: '+61 445 901 234', email: 'liamw@example.com', pets: [{ id: 'p5', name: 'Buddy', species: 'Dog' }], preference: 'both' }
+];
+
+// Send-time windows (24-hour clock, ranges inclusive on both ends)
+const SEND_WINDOWS = {
+  sms:   [{ start: 7, end: 9 }, { start: 10, end: 11 }, { start: 17, end: 19 }],
+  email: [{ start: 7, end: 9 }, { start: 10, end: 11 }, { start: 19, end: 20 }]
+};
+
+// ---------- App state ----------
+let state = {
+  signedInAs: null,
+  currentView: 'dashboard',
+  wizard: { step: 1, planId: null, clientId: null, petId: null, channel: null, newClient: null },
+  clients: [...SAMPLE_CLIENTS],
+  assignments: [],
+  messageLog: []
+};
+
+// ---------- Auth ----------
+function signIn() {
+  const email = document.getElementById('loginEmail').value.trim();
+  if (!email) return;
+  state.signedInAs = email;
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('mainApp').classList.remove('hidden');
+  document.getElementById('userEmailDisplay').textContent = email;
+  renderAll();
+}
+function signOut() {
+  state.signedInAs = null;
+  document.getElementById('mainApp').classList.add('hidden');
+  document.getElementById('loginScreen').classList.remove('hidden');
+}
+
+// ---------- View switching ----------
+function showView(name) {
+  state.currentView = name;
+  ['dashboard','wizard','assignments','plans','messages'].forEach(v => {
+    const el = document.getElementById('view-' + v);
+    if (el) el.classList.toggle('hidden', v !== name);
+  });
+  document.querySelectorAll('.nav-tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.view === name);
+  });
+  // wizard tab not in nav, treat dashboard as active when wizarding
+  if (name === 'wizard') {
+    document.querySelector('.nav-tab[data-view="dashboard"]').classList.add('active');
+  }
+  renderAll();
+}
+
+// ---------- Wizard ----------
+function startWizard() {
+  state.wizard = { step: 1, planId: null, clientId: null, petId: null, channel: null, newClient: null };
+  showView('wizard');
+  goToStep(1);
+}
+function cancelWizard() {
+  if (confirm('Cancel this assignment? Nothing has been scheduled yet.')) {
+    showView('dashboard');
+  }
+}
+
+function goToStep(n) {
+  state.wizard.step = n;
+  for (let i = 1; i <= 4; i++) {
+    document.getElementById('step' + i).classList.toggle('hidden', i !== n);
+    const ps = document.querySelector('.progress-step[data-step="' + i + '"]');
+    ps.classList.toggle('active', i === n);
+    ps.classList.toggle('done', i < n);
+  }
+  if (n === 4) renderConfirm();
+}
+
+// Step 1: plan grid
+function renderPlanGrid() {
+  const grid = document.getElementById('planGrid');
+  grid.innerHTML = TREATMENT_PLANS.map(p => `
+    <div class="plan-card" data-plan="${p.id}" onclick="pickPlan('${p.id}')">
+      <h3>${p.name}</h3>
+      <p class="desc">${p.description}</p>
+      <div class="meta">${p.steps.length} messages over ${formatTotalSpan(p.steps)}</div>
+    </div>
+  `).join('');
+}
+function formatTotalSpan(steps) {
+  const lastMin = steps[steps.length-1].offsetMinutes;
+  if (lastMin >= 60*24*30) return Math.round(lastMin / (60*24*30)) + ' months';
+  if (lastMin >= 60*24*7) return Math.round(lastMin / (60*24*7)) + ' weeks';
+  if (lastMin >= 60*24) return Math.round(lastMin / (60*24)) + ' days';
+  return Math.round(lastMin / 60) + ' hours';
+}
+function pickPlan(id) {
+  state.wizard.planId = id;
+  document.querySelectorAll('.plan-card').forEach(c => c.classList.toggle('selected', c.dataset.plan === id));
+  document.getElementById('step1Next').disabled = false;
+}
+
+// Step 2: pet search
+function filterPets() {
+  const q = document.getElementById('petSearch').value.toLowerCase().trim();
+  const results = document.getElementById('searchResults');
+  if (!q) { results.innerHTML = ''; return; }
+  const matches = [];
+  state.clients.forEach(c => {
+    c.pets.forEach(p => {
+      if (c.ownerName.toLowerCase().includes(q) ||
+          c.phone.replace(/\s/g,'').includes(q.replace(/\s/g,'')) ||
+          c.email.toLowerCase().includes(q) ||
+          p.name.toLowerCase().includes(q)) {
+        matches.push({ client: c, pet: p });
+      }
+    });
+  });
+  if (matches.length === 0) {
+    results.innerHTML = '<div class="search-result" style="cursor:default; color:#888">No matches — add a new client below.</div>';
+    return;
+  }
+  results.innerHTML = matches.map(m => `
+    <div class="search-result" data-client="${m.client.id}" data-pet="${m.pet.id}" onclick="pickPet('${m.client.id}', '${m.pet.id}')">
+      <div>
+        <div class="owner">${m.client.ownerName}</div>
+        <div class="pet">${m.pet.name} • ${m.pet.species} • ${m.client.phone}</div>
+      </div>
+    </div>
+  `).join('');
+}
+function pickPet(clientId, petId) {
+  state.wizard.clientId = clientId;
+  state.wizard.petId = petId;
+  state.wizard.newClient = null;
+  document.getElementById('addPetForm').classList.add('hidden');
+  document.querySelectorAll('.search-result').forEach(r => {
+    r.classList.toggle('selected', r.dataset.client === clientId && r.dataset.pet === petId);
+  });
+  document.getElementById('step2Next').disabled = false;
+}
+function showAddPet() {
+  document.getElementById('addPetForm').classList.remove('hidden');
+  state.wizard.clientId = null;
+  state.wizard.petId = null;
+  // wire inputs to enable Continue once minimum fields are filled
+  ['newOwnerName','newPhone','newPetName'].forEach(id => {
+    document.getElementById(id).oninput = checkNewClientReady;
+  });
+  document.getElementById('newEmail').oninput = checkNewClientReady;
+  checkNewClientReady();
+}
+function checkNewClientReady() {
+  const name = document.getElementById('newOwnerName').value.trim();
+  const phone = document.getElementById('newPhone').value.trim();
+  const email = document.getElementById('newEmail').value.trim();
+  const petName = document.getElementById('newPetName').value.trim();
+  const ok = name && (phone || email) && petName;
+  document.getElementById('step2Next').disabled = !ok;
+  if (ok) {
+    state.wizard.newClient = {
+      ownerName: name, phone: phone, email: email,
+      petName: petName,
+      petSpecies: document.getElementById('newPetSpecies').value,
+      preference: document.getElementById('newPetPref').value
+    };
+  } else {
+    state.wizard.newClient = null;
+  }
+}
+
+// Step 3: channel
+function pickChannel(ch) {
+  state.wizard.channel = ch;
+  document.querySelectorAll('.channel-card').forEach(c => {
+    c.classList.toggle('selected', c.dataset.channel === ch);
+  });
+  document.getElementById('step3Next').disabled = false;
+}
+
+// Step 4: confirm
+function getCurrentClient() {
+  if (state.wizard.newClient) {
+    return {
+      ownerName: state.wizard.newClient.ownerName,
+      phone: state.wizard.newClient.phone,
+      email: state.wizard.newClient.email,
+      pets: [{ name: state.wizard.newClient.petName, species: state.wizard.newClient.petSpecies }],
+      petName: state.wizard.newClient.petName,
+      isNew: true
+    };
+  }
+  const c = state.clients.find(x => x.id === state.wizard.clientId);
+  const p = c.pets.find(x => x.id === state.wizard.petId);
+  return { ...c, petName: p.name, pet: p };
+}
+
+function renderConfirm() {
+  const plan = TREATMENT_PLANS.find(p => p.id === state.wizard.planId);
+  const client = getCurrentClient();
+  const channel = state.wizard.channel;
+  const channelLabel = { sms: 'SMS only', email: 'Email only', both: 'SMS + Email' }[channel];
+
+  document.getElementById('confirmSummary').innerHTML = `
+    <div class="summary-row"><span class="label">Treatment plan</span><span class="value">${plan.name}</span></div>
+    <div class="summary-row"><span class="label">Pet</span><span class="value">${client.petName} (${client.pets ? client.pets[0].species : ''})</span></div>
+    <div class="summary-row"><span class="label">Owner</span><span class="value">${client.ownerName}${client.isNew ? ' <em style="color:#0a6e3a;font-style:normal;font-size:12px">(new)</em>' : ''}</span></div>
+    <div class="summary-row"><span class="label">Contact</span><span class="value">${client.phone || ''}${client.phone && client.email ? ' · ' : ''}${client.email || ''}</span></div>
+    <div class="summary-row"><span class="label">Delivery</span><span class="value">${channelLabel}</span></div>
+    <div class="summary-row"><span class="label">Messages to send</span><span class="value">${plan.steps.length}</span></div>
+  `;
+
+  const schedule = computeSchedule(plan, channel, new Date(), client);
+  document.getElementById('schedulePreview').innerHTML = schedule.map(s => `
+    <div class="schedule-item">
+      <div class="when">${formatOffset(s.offsetMinutes)}<small>${formatDateTime(s.sendAt)}</small></div>
+      <div class="ch ${s.channel}">${s.channel === 'sms' ? 'SMS' : 'Email'}</div>
+      <div class="preview">${escapeHtml(renderTemplate(s.body, client).substring(0, 120))}${renderTemplate(s.body, client).length > 120 ? '…' : ''}</div>
+    </div>
+  `).join('');
+}
+
+function computeSchedule(plan, choice, startTime, client) {
+  const result = [];
+  plan.steps.forEach(step => {
+    // decide channel for this step
+    let ch;
+    if (step.channel === 'either') {
+      ch = choice === 'both' ? 'sms' : choice;  // pick sms when "both" was chosen and step is flexible
+    } else {
+      ch = step.channel;
+    }
+    // skip if step needs a channel the client didn't allow
+    if (choice === 'sms' && ch === 'email') return;
+    if (choice === 'email' && ch === 'sms') return;
+
+    let raw = new Date(startTime.getTime() + step.offsetMinutes * 60 * 1000);
+    let snapped = snapToWindow(raw, ch);
+    result.push({
+      offsetMinutes: step.offsetMinutes,
+      channel: ch,
+      subject: step.subject,
+      body: step.body,
+      sendAt: snapped,
+      rawAt: raw
+    });
+
+    // if both chosen and step was "either", also send via email for richer detail when content is long? Keep simple: only one send per step.
+  });
+  return result;
+}
+
+function snapToWindow(date, channel) {
+  const windows = SEND_WINDOWS[channel];
+  const d = new Date(date);
+  // check today's windows in order
+  for (let i = 0; i < 8; i++) {
+    for (const w of windows) {
+      const candStart = new Date(d);
+      candStart.setHours(w.start, 0, 0, 0);
+      const candEnd = new Date(d);
+      candEnd.setHours(w.end, 0, 0, 0);
+      if (date <= candStart) return candStart;
+      if (date >= candStart && date <= candEnd) return date;
+    }
+    // move to next day's first window
+    d.setDate(d.getDate() + 1);
+    d.setHours(0,0,0,0);
+    date = new Date(d);
+  }
+  return date;
+}
+
+function formatOffset(min) {
+  if (min < 60) return min + ' min';
+  if (min < 60*24) return Math.round(min/60) + ' hour' + (min/60 > 1 ? 's' : '');
+  const days = Math.round(min / (60*24));
+  if (days < 7) return days + ' day' + (days > 1 ? 's' : '');
+  if (days < 30) return Math.round(days/7) + ' week' + (days/7 > 1 ? 's' : '');
+  return Math.round(days/30) + ' month' + (days/30 > 1 ? 's' : '');
+}
+function formatDateTime(d) {
+  return d.toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true });
+}
+function renderTemplate(body, client) {
+  return body
+    .replace(/\{owner_name\}/g, client.ownerName.split(' ')[0] || client.ownerName)
+    .replace(/\{pet_name\}/g, client.petName || '');
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+}
+
+// ---------- Start plan ----------
+function startPlan() {
+  const plan = TREATMENT_PLANS.find(p => p.id === state.wizard.planId);
+  let client;
+
+  if (state.wizard.newClient) {
+    const newId = 'c' + (state.clients.length + 1);
+    const petId = 'p' + Math.random().toString(36).slice(2, 7);
+    client = {
+      id: newId,
+      ownerName: state.wizard.newClient.ownerName,
+      phone: state.wizard.newClient.phone,
+      email: state.wizard.newClient.email,
+      preference: state.wizard.newClient.preference,
+      pets: [{ id: petId, name: state.wizard.newClient.petName, species: state.wizard.newClient.petSpecies }]
+    };
+    state.clients.push(client);
+    state.wizard.clientId = newId;
+    state.wizard.petId = petId;
+  } else {
+    client = state.clients.find(c => c.id === state.wizard.clientId);
+  }
+  const pet = client.pets.find(p => p.id === state.wizard.petId) || client.pets[0];
+
+  const startTime = new Date();
+  const schedule = computeSchedule(plan, state.wizard.channel, startTime, { ...client, petName: pet.name });
+
+  const assignment = {
+    id: 'a' + Date.now(),
+    planId: plan.id,
+    planName: plan.name,
+    clientId: client.id,
+    petName: pet.name,
+    ownerName: client.ownerName,
+    channel: state.wizard.channel,
+    startedAt: startTime,
+    startedBy: state.signedInAs,
+    status: 'active',
+    schedule: schedule.map((s, i) => ({
+      stepIndex: i,
+      sendAt: s.sendAt,
+      channel: s.channel,
+      subject: s.subject,
+      body: renderTemplate(s.body, { ...client, petName: pet.name }),
+      status: 'queued'
+    }))
+  };
+
+  state.assignments.unshift(assignment);
+
+  showModal(`
+    <h2>Plan started</h2>
+    <p>${plan.name} for <strong>${pet.name}</strong> (${client.ownerName}) is now active. ${assignment.schedule.length} messages have been scheduled.</p>
+    <div class="button-row" style="margin-top:0; padding-top:0; border:none">
+      <button class="btn btn-secondary" onclick="closeModal(); showView('assignments')">View active plans</button>
+      <button class="btn btn-primary" onclick="closeModal(); startWizard()">Start another</button>
+    </div>
+  `);
+}
+
+// ---------- Assignments view ----------
+function renderAssignments() {
+  const list = document.getElementById('assignmentList');
+  if (state.assignments.length === 0) {
+    list.innerHTML = '<div class="empty-state">No active plans yet. Start one from the dashboard.</div>';
+    return;
+  }
+  list.innerHTML = state.assignments.map(a => {
+    const done = a.schedule.filter(s => s.status === 'sent').length;
+    const total = a.schedule.length;
+    const nextMsg = a.schedule.find(s => s.status === 'queued');
+    return `
+      <div class="assignment-card">
+        <div class="info">
+          <h3>${a.planName} — ${a.petName} <span class="status-pill ${a.status}">${a.status}</span></h3>
+          <div class="sub">${a.ownerName} • Started ${formatDateTime(new Date(a.startedAt))} by ${a.startedBy}</div>
+          <div class="progress">${done}/${total} sent${nextMsg ? ' • next: ' + formatDateTime(new Date(nextMsg.sendAt)) + ' (' + (nextMsg.channel === 'sms' ? 'SMS' : 'Email') + ')' : ''}</div>
+        </div>
+        <div class="controls">
+          ${a.status === 'active' ? `
+            <button class="btn btn-secondary" onclick="viewSchedule('${a.id}')">View</button>
+            <button class="btn btn-secondary" onclick="pauseAssignment('${a.id}')">Pause</button>
+            <button class="btn btn-danger" onclick="cancelAssignment('${a.id}')">Cancel</button>
+          ` : ''}
+          ${a.status === 'paused' ? `
+            <button class="btn btn-secondary" onclick="viewSchedule('${a.id}')">View</button>
+            <button class="btn btn-primary" onclick="resumeAssignment('${a.id}')">Resume</button>
+            <button class="btn btn-danger" onclick="cancelAssignment('${a.id}')">Cancel</button>
+          ` : ''}
+          ${(a.status === 'cancelled' || a.status === 'completed') ? `
+            <button class="btn btn-secondary" onclick="viewSchedule('${a.id}')">View</button>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+function pauseAssignment(id) {
+  const a = state.assignments.find(x => x.id === id);
+  a.status = 'paused';
+  renderAssignments();
+}
+function resumeAssignment(id) {
+  const a = state.assignments.find(x => x.id === id);
+  a.status = 'active';
+  renderAssignments();
+}
+function cancelAssignment(id) {
+  if (!confirm('Cancel this plan? Pending messages will not be sent.')) return;
+  const a = state.assignments.find(x => x.id === id);
+  a.status = 'cancelled';
+  a.schedule.forEach(s => { if (s.status === 'queued') s.status = 'cancelled'; });
+  renderAssignments();
+}
+function viewSchedule(id) {
+  const a = state.assignments.find(x => x.id === id);
+  showModal(`
+    <h2>${a.planName} — ${a.petName}</h2>
+    <p>Owner: ${a.ownerName}</p>
+    <div class="schedule-preview" style="margin-bottom:16px">
+      <h3>Messages</h3>
+      ${a.schedule.map(s => `
+        <div class="schedule-item">
+          <div class="when"><small>${formatDateTime(new Date(s.sendAt))}</small><strong style="color:#111;font-size:11px;text-transform:uppercase">${s.status}</strong></div>
+          <div class="ch ${s.channel}">${s.channel === 'sms' ? 'SMS' : 'Email'}</div>
+          <div class="preview">${escapeHtml(s.body.substring(0, 140))}${s.body.length > 140 ? '…' : ''}</div>
+        </div>
+      `).join('')}
+    </div>
+    <button class="btn btn-secondary btn-block" onclick="closeModal()">Close</button>
+  `);
+}
+
+// ---------- Plan library ----------
+function renderPlanLibrary() {
+  const list = document.getElementById('planLibraryList');
+  list.innerHTML = TREATMENT_PLANS.map(p => `
+    <div class="plan-list-item">
+      <div>
+        <h3>${p.name}</h3>
+        <div class="sub">${p.description} • ${p.steps.length} messages over ${formatTotalSpan(p.steps)}</div>
+      </div>
+      <button class="btn btn-secondary" onclick="previewPlan('${p.id}')">View</button>
+    </div>
+  `).join('');
+}
+function previewPlan(id) {
+  const p = TREATMENT_PLANS.find(x => x.id === id);
+  showModal(`
+    <h2>${p.name}</h2>
+    <p>${p.description}</p>
+    <div class="schedule-preview" style="margin-bottom:16px">
+      <h3>Steps</h3>
+      ${p.steps.map(s => `
+        <div class="schedule-item">
+          <div class="when">${formatOffset(s.offsetMinutes)}</div>
+          <div class="ch ${s.channel === 'sms' ? 'sms' : s.channel === 'email' ? 'email' : ''}">${s.channel === 'either' ? 'ANY' : (s.channel === 'sms' ? 'SMS' : 'Email')}</div>
+          <div class="preview">${escapeHtml(s.body)}</div>
+        </div>
+      `).join('')}
+    </div>
+    <button class="btn btn-secondary btn-block" onclick="closeModal()">Close</button>
+  `);
+}
+
+// ---------- Message log ----------
+function renderMessageLog() {
+  const list = document.getElementById('messageLogList');
+  const allMessages = [];
+  state.assignments.forEach(a => {
+    a.schedule.forEach(s => {
+      allMessages.push({ ...s, planName: a.planName, petName: a.petName, ownerName: a.ownerName });
+    });
+  });
+  allMessages.sort((a,b) => new Date(a.sendAt) - new Date(b.sendAt));
+  if (allMessages.length === 0) {
+    list.innerHTML = '<div class="empty-state">No messages scheduled yet.</div>';
+    return;
+  }
+  list.innerHTML = '<div class="schedule-preview"><h3>All scheduled messages</h3>' +
+    allMessages.map(m => `
+      <div class="schedule-item">
+        <div class="when"><small>${formatDateTime(new Date(m.sendAt))}</small><strong style="font-size:11px;text-transform:uppercase">${m.status}</strong></div>
+        <div class="ch ${m.channel}">${m.channel === 'sms' ? 'SMS' : 'Email'}</div>
+        <div class="preview"><strong>${escapeHtml(m.petName)} (${escapeHtml(m.ownerName)}):</strong> ${escapeHtml(m.body.substring(0,120))}${m.body.length>120?'…':''}</div>
+      </div>
+    `).join('') + '</div>';
+}
+
+// ---------- Modal ----------
+function showModal(html) {
+  document.getElementById('modalContent').innerHTML = html;
+  document.getElementById('modal').classList.remove('hidden');
+}
+function closeModal() {
+  document.getElementById('modal').classList.add('hidden');
+}
+
+// ---------- Render all ----------
+function renderAll() {
+  renderPlanGrid();
+  renderAssignments();
+  renderPlanLibrary();
+  renderMessageLog();
+  document.getElementById('dashActiveCount').textContent = state.assignments.filter(a => a.status === 'active').length;
+}
+
+// ---------- Init ----------
+renderAll();
+</script>
+
+</body>
+</html>
